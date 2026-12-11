@@ -11,8 +11,8 @@ import { Marked, type Token } from "@earendil-works/pi-tui";
 // Mermaid block that is still raw, it tries the other flowchart direction. If that
 // fits, it draws the diagram. If not, it adds one line that gives the needed width.
 
-type Cls = "border" | "text" | "edge" | "edgeLabel" | "title" | "none";
-type Art = { width: number; plain: string[]; styled: { cls: Cls; text: string }[][]; warnings: string[] };
+type Role = "border" | "text" | "edge" | "edgeLabel" | "title" | "none";
+type Art = { width: number; plain: string[]; styled: { role: Role; text: string }[][]; warnings: string[] };
 type Render = (src: string) => Art | null;
 
 const HEADER = /^(\s*(?:flowchart|graph))(?:[ \t]+(LR|RL|TD|TB|BT)\b)?/m;
@@ -46,17 +46,16 @@ function themedLines(art: Art, theme: Theme | undefined): string[] {
 	return art.styled.map((row) =>
 		row
 			.map((span) => {
-				if (span.cls === "title") return theme.fg("accent", theme.bold(span.text));
-				if (span.cls === "none") return span.text;
-				return theme.fg(COLORS[span.cls], span.text);
+				if (span.role === "title") return theme.fg("accent", theme.bold(span.text));
+				if (span.role === "none") return span.text;
+				return theme.fg(COLORS[span.role], span.text);
 			})
 			.join(""),
 	);
 }
 
 export default async function mermaidFit(pi: ExtensionAPI) {
-	// Use the grok-mermaid copy that Pi itself uses, so both transformers agree.
-	const entry = createRequire(join(getPackageDir(), "package.json")).resolve("grok-mermaid");
+	const entry = createRequire(join(getPackageDir(), "package.json")).resolve("lovely-mermaid");
 	const { render } = (await import(pathToFileURL(entry).href)) as { render: Render };
 
 	let theme: Theme | undefined;
